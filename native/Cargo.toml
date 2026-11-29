@@ -1,12 +1,12 @@
 [package]
 name = "rur-native"
-version = "0.15.0"
+version = "0.15.1"
 edition = "2024"
 rust-version = "1.90"
 publish = false
 description = "Native desktop and headless Roblox UI renderer"
 license = "GPL-2.0-or-later"
-repository = "https://github.com/Anime-Vanguards/roblox-ui-renderer"
+repository = "https://github.com/Loner1536/roblox-ui-renderer"
 
 [workspace]
 resolver = "3"
