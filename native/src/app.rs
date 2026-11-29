@@ -278,17 +278,9 @@ fn trace_path(dir: &std::path::Path) -> PathBuf {
     path
 }
 
-fn replay_commands(interactions: &[(Duration, Vec<Value>)], elapsed: Duration) -> VecDeque<Value> {
-    let mut commands = VecDeque::new();
-    let mut previous = Duration::ZERO;
-    for (at, events) in interactions {
-        let dt = at.saturating_sub(previous).as_secs_f64().min(2.0);
-        commands.push_back(json!({"cmd":"frame", "dt":dt, "cadence":"display", "events":events}));
-        previous = *at;
-    }
-    let settle = elapsed.saturating_sub(previous).as_secs_f64().min(2.0);
-    commands.push_back(json!({"cmd":"frame", "dt":settle, "cadence":"display", "events":[]}));
-    commands
+fn replay_commands(interactions: &[(Duration, Vec<Value>)]) -> VecDeque<Value> {
+    let events: Vec<Value> = interactions.iter().flat_map(|(_, events)| events.iter().cloned()).collect();
+    VecDeque::from([json!({"cmd":"frame", "dt":0.25, "cadence":"display", "events":events})])
 }
 
 /// What a new app window restores after the GPU device was lost
@@ -540,7 +532,7 @@ impl NativeApp {
                 self.dirty = false;
                 self.hot_started = Instant::now().checked_sub(elapsed).unwrap_or_else(Instant::now);
                 self.hot_interactions = interactions.clone();
-                self.hot_replay = replay_commands(&interactions, elapsed);
+                self.hot_replay = replay_commands(&interactions);
                 self.hot_replaying = true;
                 self.hot_scene = Some(SceneStore::default());
                 self.status = "Reloading changed story code".into();
