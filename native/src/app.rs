@@ -1,4 +1,5 @@
 use std::{
+    collections::VecDeque,
     path::{Path, PathBuf},
     sync::Arc,
     time::{Duration, Instant},
@@ -144,6 +145,11 @@ pub struct NativeApp {
     search: String,
     place: String,
     open_path: String,
+    hot_reload: Option<crate::hot_reload::SourceWatch>,
+    hot_started: Instant,
+    hot_interactions: Vec<(Duration, Vec<Value>)>,
+    hot_replay: VecDeque<Value>,
+    hot_replaying: bool,
     runtime: Option<RuntimeWorker>,
     /// A VM with the engine and a place's project already loaded, taken by the next story of
     /// that place so opening or switching stories skips the load.
@@ -271,6 +277,19 @@ fn trace_path(dir: &std::path::Path) -> PathBuf {
     path
 }
 
+fn replay_commands(interactions: &[(Duration, Vec<Value>)], elapsed: Duration) -> VecDeque<Value> {
+    let mut commands = VecDeque::new();
+    let mut previous = Duration::ZERO;
+    for (at, events) in interactions {
+        let dt = at.saturating_sub(previous).as_secs_f64().min(2.0);
+        commands.push_back(json!({"cmd":"frame", "dt":dt, "cadence":"display", "events":events}));
+        previous = *at;
+    }
+    let settle = elapsed.saturating_sub(previous).as_secs_f64().min(2.0);
+    commands.push_back(json!({"cmd":"frame", "dt":settle, "cadence":"display", "events":[]}));
+    commands
+}
+
 /// What a new app window restores after the GPU device was lost
 pub struct Restart {
     options: NativeOptions,
@@ -317,6 +336,11 @@ impl NativeApp {
             search: String::new(),
             place: "all".into(),
             open_path: String::new(),
+            hot_reload: None,
+            hot_started: now,
+            hot_interactions: Vec::new(),
+            hot_replay: VecDeque::new(),
+            hot_replaying: false,
             runtime: None,
             standby: None,
             scene: SceneStore::default(),
@@ -402,6 +426,10 @@ impl NativeApp {
     }
 
     fn open_story(&mut self, path: PathBuf) {
+        self.hot_started = Instant::now();
+        self.hot_interactions.clear();
+        self.hot_replay.clear();
+        self.hot_replaying = false;
         self.viewport_resize.clear();
         let maximum = self.render_state.device.limits().max_texture_dimension_2d;
         if self
@@ -454,7 +482,13 @@ impl NativeApp {
         if let Some((id, _, _)) = self.texture.take() {
             self.render_state.renderer.write().free_texture(&id);
         }
-        let runtime_options = RuntimeOptions::from_native(&self.options, path);
+        let runtime_options = RuntimeOptions::from_native(&self.options, path.clone());
+        let sources = runtime_options.sources();
+        let mut watched = sources.roots;
+        watched.extend(sources.mounts.into_iter().map(|(_, path)| path));
+        watched.retain(|path| !path.components().any(|part| part.as_os_str() == "node_modules"));
+        watched.push(path.clone());
+        self.hot_reload = Some(crate::hot_reload::SourceWatch::start(watched));
         // Replacing the worker stops the previous story on its own thread; the new one does not
         // wait for that teardown.
         let result = match self
@@ -490,6 +524,19 @@ impl NativeApp {
     fn receive(&mut self, ctx: &egui::Context) {
         self.clipboard_echo = None;
         self.catalog.poll();
+        if self.hot_reload.as_ref().is_some_and(|watch| watch.take_change()) {
+            if let Some(path) = self.options.story.clone() {
+                let elapsed = self.hot_started.elapsed();
+                let interactions = self.hot_interactions.clone();
+                self.standby = None;
+                self.open_story(path);
+                self.hot_started = Instant::now().checked_sub(elapsed).unwrap_or_else(Instant::now);
+                self.hot_interactions = interactions.clone();
+                self.hot_replay = replay_commands(&interactions, elapsed);
+                self.hot_replaying = true;
+                self.status = "Reloading changed story code".into();
+            }
+        }
         loop {
             let Some(event) = self.runtime.as_ref().and_then(RuntimeWorker::poll) else {
                 break;
@@ -624,6 +671,27 @@ impl NativeApp {
         {
             self.pending_fonts = None;
         }
+        self.advance_hot_replay();
+    }
+
+    fn advance_hot_replay(&mut self) {
+        if !self.hot_replaying || self.loading || self.runtime_failed {
+            return;
+        }
+        let Some(runtime) = &self.runtime else { return };
+        if runtime.is_busy() {
+            return;
+        }
+        if let Some(command) = self.hot_replay.pop_front() {
+            if let Err(error) = runtime.try_command(command) {
+                self.error = Some(error);
+                self.runtime_failed = true;
+            }
+        } else {
+            self.hot_replaying = false;
+            self.last_request = Instant::now();
+            self.status = "Updated story code and restored interactions".into();
+        }
     }
 
     fn add_events(&mut self, events: Vec<Value>) {
@@ -668,7 +736,11 @@ impl NativeApp {
     }
 
     fn request_frame(&mut self) {
-        if self.loading || (self.paused && self.control_queued.is_none()) || self.runtime_failed {
+        if self.hot_replaying
+            || self.loading
+            || (self.paused && self.control_queued.is_none())
+            || self.runtime_failed
+        {
             return;
         }
         let Some(runtime) = &self.runtime else { return };
@@ -685,6 +757,16 @@ impl NativeApp {
             "cadence":"display", "events":self.pending_events, "presentation":self.presentation.snapshot()});
         match runtime.try_command(command) {
             Ok(()) => {
+                let interactions: Vec<Value> = self
+                    .pending_events
+                    .iter()
+                    .filter(|event| event["type"] != "control")
+                    .cloned()
+                    .collect();
+                if !interactions.is_empty() {
+                    self.hot_interactions
+                        .push((self.hot_started.elapsed(), interactions));
+                }
                 self.pending_events.clear();
                 self.last_request = now;
                 self.request_started = Some(now);

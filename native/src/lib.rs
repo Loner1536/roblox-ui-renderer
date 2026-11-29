@@ -35,6 +35,8 @@ pub mod glyphs;
 #[cfg(feature = "desktop")]
 pub mod headless;
 #[cfg(feature = "desktop")]
+pub mod hot_reload;
+#[cfg(feature = "desktop")]
 pub mod input;
 /// What the Node CLI's JavaScript did with values (JSON in key order, toFixed, localeCompare), for the commands that
 /// moved from it
