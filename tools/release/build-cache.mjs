@@ -21,7 +21,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const OWN_VERSION = "0.0.0";
+const OWN_VERSION = "0.15.2";
 
 // A Cargo.toml without the package's own version
 export function manifestWithoutVersion(text) {

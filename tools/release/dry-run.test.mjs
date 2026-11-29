@@ -121,7 +121,7 @@ test("the command line takes each option once and --required without a value", a
 test("an API failure builds without --required and fails the step with it", () => {
 	const script = path.join(ROOT, "tools/release/dry-run.mjs");
 	// Nothing listens on port 1, so the first request fails at once
-	const env = { ...process.env, GH_TOKEN: "x", GITHUB_TOKEN: "", GITHUB_API_URL: "http://127.0.0.1:1" };
+	const env = { ...process.env, GH_TOKEN: "x", GITHUB_TOKEN: "", GITHUB_API_URL: "http://127.0.15.2:1" };
 	const plain = spawnSync(process.execPath, [script, ...ARGS], { env, encoding: "utf8" });
 	assert.equal(plain.status, 0, plain.stderr);
 	assert.equal(plain.stdout, "run-id=\nrun-date=\n");

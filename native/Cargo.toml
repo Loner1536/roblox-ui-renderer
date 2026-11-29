@@ -1,6 +1,6 @@
 [package]
 name = "rur-native"
-version = "0.15.1"
+version = "0.15.2"
 edition = "2024"
 rust-version = "1.90"
 publish = false
@@ -43,12 +43,12 @@ anyhow = "=1.0.100"
 bytemuck = { version = "=1.24.0", features = ["derive"] }
 clap = { version = "=4.5.50", features = ["derive"] }
 # Colors on rur-native's own stderr lines (term.rs); both already came with clap
-anstream = "=0.6.21"
+anstream = "=0.15.2"
 anstyle = "=1.0.14"
-eframe = { version = "=0.33.3", default-features = false, features = ["default_fonts", "wgpu", "x11", "wayland"], optional = true }
-egui = { version = "=0.33.3", optional = true }
-egui-wgpu = { version = "=0.33.3", default-features = false, optional = true }
-image = { version = "=0.25.8", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
+eframe = { version = "=0.15.2", default-features = false, features = ["default_fonts", "wgpu", "x11", "wayland"], optional = true }
+egui = { version = "=0.15.2", optional = true }
+egui-wgpu = { version = "=0.15.2", default-features = false, optional = true }
+image = { version = "=0.15.2", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
 # The emulated engine (instances, reflection, signals, the scheduler, services, project mounting, the
 # 3D world, the recorder) with its patched Luau VM: roblox-engine-emulator at a pinned commit. Its
 # features follow ours (desktop: Luau native code, manifest bundles). Building against a local checkout
@@ -64,17 +64,17 @@ rbx_dom_weak = "=4.2.0"
 # model file through it), so cargo checks the repository out once; `node tools/emulator.mjs pin` moves it with the engine.
 ror-archive = { git = "https://github.com/Anime-Vanguards/roblox-object-renderer", rev = "36dac94d178130c05dd4b5e95aea69009609c9e6" }
 rustc-hash = "=2.1.3"
-chrono = "=0.4.45"
+chrono = "=0.15.2"
 # Rust engine text (native/src/engine/text): Studio content lookup like Lune's roblox.studioContentPath,
 # and the SHA-256 keys of the shared hinted-metric cache (.cache/hinted)
 roblox_install = "=1.2.0"
-sha2 = "=0.10.9"
+sha2 = "=0.15.2"
 # The versions the emulator pins (its Cargo.toml says why): mlua and mlua-sys bind the C API of the Luau release it vendors.
-mlua = { version = "=0.12.2", features = ["luau", "serialize", "async"] }
-mlua-sys = "=0.13.0"
-pollster = "=0.4.0"
+mlua = { version = "=0.15.2", features = ["luau", "serialize", "async"] }
+mlua-sys = "=0.15.2"
+pollster = "=0.15.2"
 rayon = "=1.11.0"
-resvg = "=0.45.1"
+resvg = "=0.15.2"
 serde = { version = "=1.0.228", features = ["derive"] }
 serde_json = { version = "=1.0.145", features = ["float_roundtrip"] }
 tokio = { version = "=1.48.0", features = ["rt", "sync", "time"], optional = true }
@@ -84,26 +84,26 @@ ureq = { version = "=3.4.2", default-features = false, features = ["rustls", "gz
 # Bodies asset delivery sends gzip-wrapped without a Content-Encoding header (src/download.rs unwrap)
 flate2 = { version = "=1.1.10", optional = true }
 # Roblox's HTTP cache names its entries by MD5: Studio's Blocked-thumbnail placeholders (src/download.rs)
-md-5 = { version = "=0.10.6", optional = true }
+md-5 = { version = "=0.15.2", optional = true }
 wgpu = { version = "=27.0.1", default-features = false, features = ["std", "parking_lot", "gles", "wgsl", "glsl"] }
 
 # The account signed in to Roblox Studio (src/download/studio_cookie.rs, ROR_STUDIO_COOKIE=1): the Credential Manager
 # and the registry of older Studio builds; and what identifies an open file (src/assets.rs FileIdentity). The version
 # Cargo.lock already holds for other crates: no new crate
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "=0.61.2", features = ["Win32_Foundation", "Win32_Security_Credentials", "Win32_Storage_FileSystem", "Win32_System_Registry"] }
+windows-sys = { version = "=0.15.2", features = ["Win32_Foundation", "Win32_Security_Credentials", "Win32_Storage_FileSystem", "Win32_System_Registry"] }
 
 # The web build's canvas surface (wgpu's GLES backend presents to Emscripten's WebGL2 canvas)
 [target.'cfg(target_os = "emscripten")'.dependencies]
-raw-window-handle = "=0.6.2"
+raw-window-handle = "=0.15.2"
 
 # The rur-native binary's allocator (src/main.rs): the engine's Luau VM allocates through Rust's global
 # allocator, and a story that builds thousands of Instances spends much of that in the system heap
 [target.'cfg(not(target_os = "emscripten"))'.dependencies]
-mimalloc = { version = "=0.1.52", default-features = false }
+mimalloc = { version = "=0.15.2", default-features = false }
 # mimalloc's own collection and counters (the render service gives memory back between renders and
 # reports where it is: src/serve.rs)
-libmimalloc-sys = { version = "=0.1.49", default-features = false, features = ["extended"] }
+libmimalloc-sys = { version = "=0.15.2", default-features = false, features = ["extended"] }
 
 # build.rs: FreeType 2.14.2 and src/glyphs/rur_glyph.c (the in-process glyph rasterizer, src/glyphs.rs)
 [build-dependencies]

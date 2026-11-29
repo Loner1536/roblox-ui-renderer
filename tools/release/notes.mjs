@@ -2,7 +2,7 @@
 // install and verify the release and where its source is. For the canary, a build of main: the
 // commit, when it was built, and the commits since the latest version release.
 //
-//   node tools/release/notes.mjs --tag v0.1.0 --out release-notes.md
+//   node tools/release/notes.mjs --tag v0.15.2 --out release-notes.md
 //   node tools/release/notes.mjs --tag canary --run <id> --run-date <time> --out release-notes.md
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
