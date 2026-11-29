@@ -280,7 +280,7 @@ fn trace_path(dir: &std::path::Path) -> PathBuf {
 
 fn replay_commands(interactions: &[(Duration, Vec<Value>)]) -> VecDeque<Value> {
     let events: Vec<Value> = interactions.iter().flat_map(|(_, events)| events.iter().cloned()).collect();
-    VecDeque::from([json!({"cmd":"frame", "dt":0.25, "cadence":"display", "events":events})])
+    VecDeque::from([json!({"cmd":"frame", "dt":1.0 / 60.0, "cadence":"display", "events":events, "hotReplay":true})])
 }
 
 /// What a new app window restores after the GPU device was lost
@@ -1817,6 +1817,20 @@ fn control_widget(ui: &mut egui::Ui, control: &mut Value, label: &str) -> Option
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hot_replay_marks_one_normal_frame_and_preserves_event_order() {
+        let first = json!({"type":"down"});
+        let second = json!({"type":"up"});
+        let commands = replay_commands(&[
+            (Duration::ZERO, vec![first.clone()]),
+            (Duration::from_millis(20), vec![second.clone()]),
+        ]);
+        assert_eq!(commands.len(), 1);
+        assert_eq!(commands[0]["hotReplay"], true);
+        assert_eq!(commands[0]["dt"], 1.0 / 60.0);
+        assert_eq!(commands[0]["events"], json!([first, second]));
+    }
 
     #[test]
     fn fitted_preview_stays_inside_narrow_and_short_panels() {

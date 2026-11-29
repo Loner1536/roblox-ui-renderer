@@ -584,7 +584,34 @@ impl Session {
                 let dt = command.get("dt").and_then(json_number).unwrap_or(0.0);
                 let cadence = command.get("cadence").and_then(Json::as_str);
                 let events = command.get("events").and_then(Json::as_array).map(Vec::as_slice).unwrap_or(&[]);
-                self.frame_with(lua, dt, cadence, events, command.get("presentation"))
+                let hot_replay = command.get("hotReplay").and_then(Json::as_bool) == Some(true);
+                let replay_marker = if hot_replay {
+                    let shared = self.engine.lua.borrow().shared.clone();
+                    let Some(shared) = shared else {
+                        return Some(error_reply(&LuaError::RuntimeError("Missing story environment".into())));
+                    };
+                    let marker = lua
+                        .load("return function(value) game:GetService('RunService'):SetAttribute('RURHotReplay', value) end")
+                        .set_environment(shared)
+                        .eval::<LuaFunction>();
+                    let marker = match marker {
+                        Ok(marker) => marker,
+                        Err(error) => return Some(error_reply(&error)),
+                    };
+                    if let Err(error) = marker.call::<()>(true) {
+                        return Some(error_reply(&error));
+                    }
+                    Some(marker)
+                } else {
+                    None
+                };
+                let reply = self.frame_with(lua, dt, cadence, events, command.get("presentation"));
+                if let Some(marker) = replay_marker {
+                    if let Err(error) = marker.call::<()>(()) {
+                        return Some(error_reply(&error));
+                    }
+                }
+                reply
             }
             Some("control") => {
                 let path = command.get("path").cloned().unwrap_or(Json::Array(Vec::new()));
