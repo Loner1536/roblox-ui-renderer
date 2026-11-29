@@ -150,6 +150,7 @@ pub struct NativeApp {
     hot_interactions: Vec<(Duration, Vec<Value>)>,
     hot_replay: VecDeque<Value>,
     hot_replaying: bool,
+    hot_scene: Option<SceneStore>,
     runtime: Option<RuntimeWorker>,
     /// A VM with the engine and a place's project already loaded, taken by the next story of
     /// that place so opening or switching stories skips the load.
@@ -341,6 +342,7 @@ impl NativeApp {
             hot_interactions: Vec::new(),
             hot_replay: VecDeque::new(),
             hot_replaying: false,
+            hot_scene: None,
             runtime: None,
             standby: None,
             scene: SceneStore::default(),
@@ -430,6 +432,7 @@ impl NativeApp {
         self.hot_interactions.clear();
         self.hot_replay.clear();
         self.hot_replaying = false;
+        self.hot_scene = None;
         self.viewport_resize.clear();
         let maximum = self.render_state.device.limits().max_texture_dimension_2d;
         if self
@@ -528,12 +531,18 @@ impl NativeApp {
             if let Some(path) = self.options.story.clone() {
                 let elapsed = self.hot_started.elapsed();
                 let interactions = self.hot_interactions.clone();
+                let visible_scene = self.scene.clone();
+                let visible_texture = self.texture.take();
                 self.standby = None;
                 self.open_story(path);
+                self.scene = visible_scene;
+                self.texture = visible_texture;
+                self.dirty = false;
                 self.hot_started = Instant::now().checked_sub(elapsed).unwrap_or_else(Instant::now);
                 self.hot_interactions = interactions.clone();
                 self.hot_replay = replay_commands(&interactions, elapsed);
                 self.hot_replaying = true;
+                self.hot_scene = Some(SceneStore::default());
                 self.status = "Reloading changed story code".into();
             }
         }
@@ -591,6 +600,21 @@ impl NativeApp {
                     if let Some(error) = reply.get("error") {
                         self.error = Some(display_value(error));
                         self.runtime_failed = true;
+                    }
+                    if self.hot_replaying {
+                        let final_frame = reply["type"] != "ready" && self.hot_replay.is_empty();
+                        let applied = self.hot_scene.as_mut().unwrap().apply_owned(&mut reply);
+                        if let Err(error) = applied {
+                            self.error = Some(error);
+                            self.runtime_failed = true;
+                        } else if final_frame {
+                            self.scene = self.hot_scene.take().unwrap();
+                            self.assets.begin_scene(&self.scene);
+                            self.assets.request_missing(&self.scene);
+                            self.dirty = true;
+                        }
+                        self.loading = false;
+                        continue;
                     }
                     match self.scene.apply_owned(&mut reply) {
                         Ok(outcome) => {
