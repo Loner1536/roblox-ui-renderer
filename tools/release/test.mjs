@@ -27,13 +27,13 @@ function temporary(run) {
 	}
 }
 
-// The four files version.mjs reads, all at 0.15.2
+// The four files version.mjs reads, all at 0.1.0
 function writeManifests(dir) {
 	fs.mkdirSync(path.join(dir, "native"), { recursive: true });
-	fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ version: "0.15.2" }));
-	fs.writeFileSync(path.join(dir, "package-lock.json"), JSON.stringify({ version: "0.15.2", packages: { "": { version: "0.15.2" } } }));
-	fs.writeFileSync(path.join(dir, "native/Cargo.toml"), 'version = "0.15.2"\n');
-	fs.writeFileSync(path.join(dir, "native/Cargo.lock"), 'name = "rur-native"\nversion = "0.15.2"\n');
+	fs.writeFileSync(path.join(dir, "package.json"), JSON.stringify({ version: "0.1.0" }));
+	fs.writeFileSync(path.join(dir, "package-lock.json"), JSON.stringify({ version: "0.1.0", packages: { "": { version: "0.1.0" } } }));
+	fs.writeFileSync(path.join(dir, "native/Cargo.toml"), 'version = "0.1.0"\n');
+	fs.writeFileSync(path.join(dir, "native/Cargo.lock"), 'name = "rur-native"\nversion = "0.1.0"\n');
 }
 
 // Lists the zip with a reader that is not ours (tar on Windows, unzip elsewhere)
@@ -44,9 +44,9 @@ function listWithSystemReader(zipFile) {
 
 test("version checks all manifests and rejects non-exact tags", () => temporary(dir => {
 	writeManifests(dir);
-	assert.equal(version(dir, "v0.15.2"), "0.15.2");
-	assert.throws(() => version(dir, "v0.15.2-rc1"));
-	fs.writeFileSync(path.join(dir, "native/Cargo.toml"), 'version = "0.15.2"\n');
+	assert.equal(version(dir, "v0.1.0"), "0.1.0");
+	assert.throws(() => version(dir, "v0.1.0-rc1"));
+	fs.writeFileSync(path.join(dir, "native/Cargo.toml"), 'version = "0.2.0"\n');
 	assert.throws(() => version(dir));
 	assert.match(version(ROOT), /^\d+\.\d+\.\d+$/);
 }));
@@ -384,11 +384,11 @@ test("release notes use literal public subjects since the previous tag", () => t
 	git(["config", "user.email", "release-test"]);
 	git(["add", "."]);
 	git(["commit", "-q", "-m", "First public change"]);
-	assert.match(notes(dir, "v0.15.2"), /First public change/);
+	assert.match(notes(dir, "v0.1.0"), /First public change/);
 
-	git(["tag", "v0.15.2"]);
+	git(["tag", "v0.0.9"]);
 	git(["commit", "-q", "--allow-empty", "-m", "Literal $(never-run) `text`"]);
-	const output = notes(dir, "v0.15.2");
+	const output = notes(dir, "v0.1.0");
 	assert.match(output, /Literal \$\(never-run\) `text`/);
 	assert.doesNotMatch(output, /First public change/);
 	assert.match(output, /gh attestation verify/);
@@ -396,7 +396,7 @@ test("release notes use literal public subjects since the previous tag", () => t
 	// The canary tag on a later commit is never taken for the previous release
 	git(["tag", "canary"]);
 	git(["commit", "-q", "--allow-empty", "-m", "After the canary"]);
-	assert.match(notes(dir, "v0.15.2"), /\n- After the canary\n- Literal \$\(never-run\) `text`\n\n/);
+	assert.match(notes(dir, "v0.1.0"), /\n- After the canary\n- Literal \$\(never-run\) `text`\n\n/);
 }));
 
 test("canary notes link the commit and the comparison with the latest version release", () => temporary(dir => {
@@ -416,11 +416,11 @@ test("canary notes link the commit and the comparison with the latest version re
 
 	// The newest version tag the commit contains is the latest release; the canary tag and a
 	// later or non-version tag are not
-	git(["tag", "v0.15.2"]);
+	git(["tag", "v0.0.9"]);
 	git(["commit", "-q", "--allow-empty", "-m", "Released"]);
-	git(["tag", "v0.15.2"]);
+	git(["tag", "v0.1.0"]);
 	git(["commit", "-q", "--allow-empty", "-m", "First change on main"]);
-	git(["tag", "v0.15.2-rc1"]);
+	git(["tag", "v0.2.0-rc1"]);
 	git(["commit", "-q", "--allow-empty", "-m", "Literal $(never-run) `text`"]);
 	git(["tag", "canary"]);
 	const commit = git(["rev-parse", "HEAD"]);
@@ -429,13 +429,13 @@ test("canary notes link the commit and the comparison with the latest version re
 	assert.match(output, new RegExp(`^This is a build of main, not a release, and it may break: for a release, see \\[Releases\\]\\(${repository}/releases\\)\\.$`, "m"));
 	assert.ok(output.includes(`Commit: [${commit.slice(0, 10)}](${repository}/commit/${commit}) on main`));
 	assert.ok(output.includes(`Built: 2026-11-15 01:51 UTC, by [release run 123](${repository}/actions/runs/123)`));
-	assert.ok(output.includes(`2 commits since v0.15.2 ([compare](${repository}/compare/v0.15.2...${commit})):\n\n- Literal $(never-run) \`text\`\n- First change on main\n`));
+	assert.ok(output.includes(`2 commits since v0.1.0 ([compare](${repository}/compare/v0.1.0...${commit})):\n\n- Literal $(never-run) \`text\`\n- First change on main\n`));
 	assert.doesNotMatch(output, /Released|Before any release/);
 	assert.match(output, /releases\/download\/canary\/rur-native-canary-windows-x86_64\.zip/);
 	assert.match(output, /freetype-2\.14\.2\.tar\.gz/);
 
 	// On the released commit itself there is nothing to compare
-	git(["checkout", "-q", "v0.15.2"]);
+	git(["checkout", "-q", "v0.1.0"]);
 	assert.match(canaryNotes(dir, built), /No commits since v0\.1\.0: this is the commit it was released from\./);
 
 	// Without the run that built the zips there are no notes
@@ -451,7 +451,7 @@ test("canary notes list at most 100 subjects and count the rest", () => temporar
 	git(["config", "user.email", "release-test"]);
 	git(["add", "."]);
 	git(["commit", "-q", "-m", "Released"]);
-	git(["tag", "v0.15.2"]);
+	git(["tag", "v0.1.0"]);
 	for (let i = 1; i <= 103; i++) git(["commit", "-q", "--allow-empty", "-m", `Change ${i}`]);
 	const output = canaryNotes(dir, { runId: "1", runDate: "2026-11-15T01:51:09Z" });
 	assert.match(output, /103 commits since v0\.1\.0/);

@@ -5,10 +5,10 @@ library only. Run them from the repository root:
 
 ```sh
 node tools/release/version.mjs                  # the version, if every manifest agrees
-node tools/release/version.mjs --tag v0.15.2     # also fails unless the tag is v<version>
+node tools/release/version.mjs --tag v0.1.0     # also fails unless the tag is v<version>
 node tools/release/licenses.mjs --target x86_64-pc-windows-msvc --freetype .cache/native-app/source/freetype-2.14.2 --out release/THIRD_PARTY_LICENSES.txt
 node tools/release/package.mjs --binary native/target/x86_64-pc-windows-msvc/dist/rur-native.exe --os windows --arch x86_64 --licenses release/THIRD_PARTY_LICENSES.txt --out release
-node tools/release/notes.mjs --tag v0.15.2 --out release-notes.md
+node tools/release/notes.mjs --tag v0.1.0 --out release-notes.md
 node tools/release/notes.mjs --tag canary --run <run id> --run-date <run start time> --out release-notes.md
 node tools/release/dry-run.mjs --repository <owner/name> --sha <commit> --artifacts <name,...> [--required]
 node tools/release/nightly.mjs --repository <owner/name> --sha <main's head> --artifacts <name,...>

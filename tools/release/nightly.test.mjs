@@ -271,12 +271,12 @@ test("the command line takes each option once, and anything that keeps it from d
 		assert.equal(bad.stdout, "");
 	}
 	// nothing listens on port 1, so the first request fails at once
-	const offline = start([...ARGS, "--sha", first], { GITHUB_API_URL: "http://127.0.15.2:1" });
+	const offline = start([...ARGS, "--sha", first], { GITHUB_API_URL: "http://127.0.0.1:1" });
 	assert.equal(offline.status, 0, offline.stderr);
 	assert.match(offline.stdout, /^build=true\nreason=builds every platform: could not tell whether anything that ships changed since a passing run: [^\n]+\n$/);
 	assert.match(offline.stderr, /::warning::/);
 	// a commit the checkout doesn't have builds too
-	const unknown = start([...ARGS, "--sha", "e".repeat(40)], { GITHUB_API_URL: "http://127.0.15.2:1" });
+	const unknown = start([...ARGS, "--sha", "e".repeat(40)], { GITHUB_API_URL: "http://127.0.0.1:1" });
 	assert.equal(unknown.status, 0, unknown.stderr);
 	assert.match(unknown.stdout, /^build=true\n/);
 });

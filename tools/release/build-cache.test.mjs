@@ -17,7 +17,7 @@ const lock = (version, engineRev = "abc", serde = "1.0.200") => [
 	"",
 	"[[package]]",
 	'name = "engine"',
-	'version = "0.15.2"',
+	'version = "0.5.0"',
 	`source = "git+https://example.invalid/engine?rev=${engineRev}#${engineRev}"`,
 	"",
 	"[[package]]",
@@ -37,10 +37,10 @@ const lock = (version, engineRev = "abc", serde = "1.0.200") => [
 ].join("\n");
 const tree = (map) => (file) => (file in map ? map[file] : null);
 const key = (map) => buildCacheKey(FILES, tree(map));
-const base = { "native/Cargo.toml": manifest("0.15.2"), "native/Cargo.lock": lock("0.15.2"), "native/.cargo/config.toml": "[net]\ngit-fetch-with-cli = true\n" };
+const base = { "native/Cargo.toml": manifest("0.7.0"), "native/Cargo.lock": lock("0.7.0"), "native/.cargo/config.toml": "[net]\ngit-fetch-with-cli = true\n" };
 
 test("a version bump keeps the build cache key", () => {
-	const bumped = { ...base, "native/Cargo.toml": manifest("0.15.2"), "native/Cargo.lock": lock("0.15.2") };
+	const bumped = { ...base, "native/Cargo.toml": manifest("0.8.0"), "native/Cargo.lock": lock("0.8.0") };
 	assert.equal(key(bumped), key(base));
 	assert.match(key(base), /^[0-9a-f]{16}$/);
 	// Windows line endings in a checkout count the same
@@ -50,11 +50,11 @@ test("a version bump keeps the build cache key", () => {
 
 test("a changed dependency, pin, feature, profile or config changes the key", () => {
 	const variants = [
-		{ "native/Cargo.lock": lock("0.15.2", "def") },
-		{ "native/Cargo.lock": lock("0.15.2", "abc", "1.0.201") },
-		{ "native/Cargo.toml": manifest("0.15.2", '[features]\ndefault = ["x"]\n') },
-		{ "native/Cargo.toml": manifest("0.15.2").replace('lto = "thin"', 'lto = "fat"') },
-		{ "native/Cargo.toml": manifest("0.15.2").replace('version = "1.0.200"', 'version = "1.0.201"') },
+		{ "native/Cargo.lock": lock("0.7.0", "def") },
+		{ "native/Cargo.lock": lock("0.7.0", "abc", "1.0.201") },
+		{ "native/Cargo.toml": manifest("0.7.0", '[features]\ndefault = ["x"]\n') },
+		{ "native/Cargo.toml": manifest("0.7.0").replace('lto = "thin"', 'lto = "fat"') },
+		{ "native/Cargo.toml": manifest("0.7.0").replace('version = "1.0.200"', 'version = "1.0.201"') },
 		{ "native/.cargo/config.toml": "[net]\ngit-fetch-with-cli = false\n" },
 		{ "native/.cargo/config.toml": null },
 	];
@@ -65,9 +65,9 @@ test("a changed dependency, pin, feature, profile or config changes the key", ()
 test("only the workspace's own versions are left out", () => {
 	// A dependency's version under [package]'s neighbours stays; the workspace's own version goes
 	const workspace = '[workspace.package]\nversion = "1.2.3"\n\n[workspace.dependencies]\nserde = { version = "1.0.0" }\n[dependencies.extra]\nversion = "2.0.0"\n';
-	assert.equal(manifestWithoutVersion(workspace), workspace.replace('version = "1.2.3"', 'version = "0.15.2"'));
+	assert.equal(manifestWithoutVersion(workspace), workspace.replace('version = "1.2.3"', 'version = "0.0.0"'));
 	assert.equal(manifestWithoutVersion('[package]\nversion.workspace = true\n'), '[package]\nversion.workspace = true\n');
-	const stripped = lockWithoutOwnVersions(lock("0.15.2"));
+	const stripped = lockWithoutOwnVersions(lock("0.7.0"));
 	assert.match(stripped, /name = "tool"\nversion = "0\.0\.0"/);
 	assert.match(stripped, /name = "serde"\nversion = "1\.0\.200"/);
 	assert.match(stripped, /name = "engine"\nversion = "0\.5\.0"/);
